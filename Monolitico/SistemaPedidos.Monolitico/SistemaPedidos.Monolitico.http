@@ -1,0 +1,6 @@
+@SistemaPedidos.Monolitico_HostAddress = http://localhost:5133
+
+GET {{SistemaPedidos.Monolitico_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

@@ -1,0 +1,19 @@
+# Script de Teste de Carga - Monolítico
+# Usar com ferramentas como Apache JMeter ou k6
+
+# Instalar k6: https://k6.io/docs/getting-started/installation/
+
+# Teste 1: Criação de Pedido Simples (1 usuário)
+# k6 run --vus 1 --duration 10s teste1-simples.js
+
+# Teste 2: Carga Concorrente (100 usuários)
+# k6 run --vus 100 --duration 30s teste2-concorrente.js
+
+# Teste 3: Falha no Pagamento (simulação)
+# k6 run --vus 50 --duration 20s teste3-falhas.js
+
+# Teste 5: Consulta de Histórico
+# k6 run --vus 20 --duration 15s teste5-consultas.js
+
+Write-Host "Scripts de teste prontos para uso com k6"
+Write-Host "Documentação: https://k6.io/docs/"

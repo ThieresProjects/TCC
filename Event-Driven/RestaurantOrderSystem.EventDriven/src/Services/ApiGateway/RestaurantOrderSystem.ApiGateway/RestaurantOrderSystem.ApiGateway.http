@@ -1,0 +1,6 @@
+@RestaurantOrderSystem.ApiGateway_HostAddress = http://localhost:5081
+
+GET {{RestaurantOrderSystem.ApiGateway_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
