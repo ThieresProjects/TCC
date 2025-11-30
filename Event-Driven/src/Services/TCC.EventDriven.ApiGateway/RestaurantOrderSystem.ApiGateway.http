@@ -1,0 +1,6 @@
+@TCC.EventDriven.ApiGateway_HostAddress = http://localhost:5081
+
+GET {{TCC.EventDriven.ApiGateway_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

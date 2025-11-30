@@ -1,6 +1,0 @@
-@RestaurantOrderSystem.ProductService_HostAddress = http://localhost:5230
-
-GET {{RestaurantOrderSystem.ProductService_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###

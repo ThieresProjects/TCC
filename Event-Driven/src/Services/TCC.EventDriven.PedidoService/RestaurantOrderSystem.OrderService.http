@@ -1,0 +1,6 @@
+@TCC.EventDriven.PedidoService_HostAddress = http://localhost:5216
+
+GET {{TCC.EventDriven.PedidoService_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

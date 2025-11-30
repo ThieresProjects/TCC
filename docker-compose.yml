@@ -1,0 +1,232 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: tcc-sqlserver
+    restart: always
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=TCC2024Strong
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqldata:/var/opt/mssql
+    networks:
+      - tcc-network
+    healthcheck:
+      test: ["CMD", "/opt/mssql-tools/bin/sqlcmd", "-S", "localhost", "-U", "SA", "-P", "TCC2024Strong", "-Q", "SELECT 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: tcc-rabbitmq
+    restart: always
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmqdata:/var/lib/rabbitmq
+    networks:
+      - tcc-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # -------- MICROSERVICES --------
+  microservice-pagamento:
+    build:
+      context: ./Microservices/TCC.Microservices
+      dockerfile: src/PagamentoService/Dockerfile
+    container_name: microservice-pagamento
+    restart: always
+    ports:
+      - "5004:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=PagamentoServiceDB;User Id=SA;Password=TCC2024Strong;TrustServerCertificate=True;
+    depends_on:
+      - sqlserver
+    networks:
+      - tcc-network
+
+  microservice-cliente:
+    build:
+      context: ./Microservices/TCC.Microservices
+      dockerfile: src/ClienteService/Dockerfile
+    container_name: microservice-cliente
+    restart: always
+    ports:
+      - "5001:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=ClienteServiceDB;User Id=SA;Password=TCC2024Strong;TrustServerCertificate=True;
+    depends_on:
+      - sqlserver
+    networks:
+      - tcc-network
+
+  microservice-pedido:
+    build:
+      context: ./Microservices/TCC.Microservices
+      dockerfile: src/PedidoService/Dockerfile
+    container_name: microservice-pedido
+    restart: always
+    ports:
+      - "5002:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=PedidoServiceDB;User Id=SA;Password=TCC2024Strong;TrustServerCertificate=True;
+      - Services__ProdutoService=http://produto-service:8080
+      - Services__PagamentoService=http://pagamento-service:8080
+    depends_on:
+      - sqlserver
+      - microservice-produto
+      - microservice-pagamento
+    networks:
+      - tcc-network
+
+  microservice-produto:
+    build:
+      context: ./Microservices/TCC.Microservices
+      dockerfile: src/ProdutoService/Dockerfile
+    container_name: microservice-produto
+    restart: always
+    ports:
+      - "5003:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=ProdutoServiceDB;User Id=SA;Password=TCC2024Strong;TrustServerCertificate=True;
+    depends_on:
+      - sqlserver
+    networks:
+      - tcc-network
+
+  microservice-gateway:
+    build:
+      context: ./Microservices/TCC.Microservices
+      dockerfile: src/ApiGateway/Dockerfile
+    container_name: microservice-gateway
+    restart: always
+    ports:
+      - "5000:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+    depends_on:
+      - microservice-cliente
+      - microservice-produto
+      - microservice-pedido
+      - microservice-pagamento
+      - sqlserver
+    networks:
+      - tcc-network
+
+  # -------- EVENT DRIVEN --------
+  event-driven-pagamento:
+    build:
+      context: ./Event-Driven
+      dockerfile: src/Services/TCC.EventDriven.PagamentoService/Dockerfile
+    container_name: event-driven-pagamento
+    restart: always
+    ports:
+      - "7004:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=PagamentoEventDB;User Id=SA;Password=TCC2024Strong;TrustServerCertificate=True;
+      - RabbitMQ__Host=rabbitmq
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - tcc-network
+
+  event-driven-pedido:
+    build:
+      context: ./Event-Driven
+      dockerfile: src/Services/TCC.EventDriven.PedidoService/Dockerfile
+    container_name: event-driven-pedido
+    restart: always
+    ports:
+      - "7002:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=PedidoEventDB;User Id=SA;Password=TCC2024Strong;TrustServerCertificate=True;
+      - RabbitMQ__Host=rabbitmq
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - tcc-network
+
+  event-driven-produto:
+    build:
+      context: ./Event-Driven
+      dockerfile: src/Services/TCC.EventDriven.ProdutoService/Dockerfile
+    container_name: event-driven-produto
+    restart: always
+    ports:
+      - "7003:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=ProdutoEventDB;User Id=SA;Password=TCC2024Strong;TrustServerCertificate=True;
+      - RabbitMQ__Host=rabbitmq
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - tcc-network
+
+  # event-driven-gateway:
+  #   build:
+  #     context: ./Event-Driven/src/Services/TCC.EventDriven.ApiGateway
+  #     dockerfile: Dockerfile
+  #   container_name: event-driven-gateway
+  #   restart: always
+  #   ports:
+  #     - "7000:8080"
+  #   environment:
+  #     - ASPNETCORE_ENVIRONMENT=Development
+  #   depends_on:
+  #     - event-driven-produto
+  #     - event-driven-pedido
+  #     - event-driven-pagamento
+  #     - sqlserver
+  #     - rabbitmq
+  #   networks:
+  #     - tcc-network
+
+  # -------- MONOLÍTICO --------
+  monolitico:
+    build:
+      context: ./Monolitico/TCC.Monolitico
+      dockerfile: Dockerfile
+    container_name: tcc-monolitico
+    restart: always
+    ports:
+      - "7090:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=MonoliticoDB;User Id=SA;Password=TCC2024Strong;TrustServerCertificate=True;
+    depends_on:
+      - sqlserver
+    networks:
+      - tcc-network
+
+networks:
+  tcc-network:
+    driver: bridge
+
+volumes:
+  sqldata:
+  rabbitmqdata:

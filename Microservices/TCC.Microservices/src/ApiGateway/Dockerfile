@@ -4,9 +4,9 @@ EXPOSE 8080
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
-COPY ["src/ApiGateway/ApiGateway.csproj", "src/ApiGateway/"]
-COPY ["src/Shared/Shared.csproj", "src/Shared/"]
-RUN dotnet restore "src/ApiGateway/ApiGateway.csproj"
+COPY ["src/ApiGateway/ApiGateway.csproj", "./ApiGateway/"]
+COPY ["src/Shared/Shared.csproj", "./Shared/"]
+RUN dotnet restore "ApiGateway/ApiGateway.csproj"
 COPY . .
 WORKDIR "/src/src/ApiGateway"
 RUN dotnet build "ApiGateway.csproj" -c Release -o /app/build

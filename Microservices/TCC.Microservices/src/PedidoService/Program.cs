@@ -26,7 +26,7 @@ var retryPolicy = HttpPolicyExtensions
 
 builder.Services.AddHttpClient<IProdutoServiceClient, ProdutoServiceClient>(client =>
 {
-    client.BaseAddress = new Uri(builder.Configuration["Services:ProdutoService"] ?? "http://localhost:5002");
+    client.BaseAddress = new Uri(builder.Configuration["Services:ProdutoService"] ?? "http://localhost:5003");
     client.Timeout = TimeSpan.FromSeconds(30);
 }).AddPolicyHandler(retryPolicy);
 

@@ -1,0 +1,6 @@
+@TCC.EventDriven.PagamentoService_HostAddress = http://localhost:5099
+
+GET {{TCC.EventDriven.PagamentoService_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
